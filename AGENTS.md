@@ -45,7 +45,7 @@ Claude Code loads it. Edit this file, not that one.
   what the page shows first can't depend on the browser: read `window`
   and the like only in effects and event handlers.
   An address the site doesn't have gets `public/404.html`, so a new route
-  needs a line in `public/_redirects`, such as `/about /index.html 200`.
+  needs a line in `public/_redirects`, such as `/about / 200`.
 - Observability -- Grafana Faro from the frontend,
   to the Grafana Stack. See "Observability" below.
 - Product analytics -- PostHog, from the frontend. See "Product
