@@ -1,0 +1,17 @@
+{
+  "name": "@myapp/fingerprint",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "source-map-js": "^1.2.2",
+    "typescript": "^5.4.5",
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
+  }
+}

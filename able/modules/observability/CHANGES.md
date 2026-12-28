@@ -1,0 +1,199 @@
+# Changes to `observability`
+
+Notes for apps that have this Module, newest first. `able/CHANGES.md`
+says how to write an entry.
+
+## 2026-12-21: A second OTLP destination for the backend
+
+The backend can send a copy of its traces, metrics and logs to a second
+OTLP endpoint, as well as the Grafana Stack: set `OTEL_SECONDARY_ENDPOINT`
+(a base URL; each signal goes to `<base>/v1/<signal>`) and
+`OTEL_SECONDARY_HEADERS` (the same format as `OTEL_EXPORTER_OTLP_HEADERS`).
+The primary's own headers are blanked for it, so Grafana's credentials
+never reach the second destination. The scrubbers for secrets in URLs
+(the note below) run first, so the second destination only ever gets
+the scrubbed copy. `analytics`'s `POSTHOG_OTEL=on`
+option uses it for PostHog. `observability-stage` now writes
+`OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` on every deploy, even
+without Grafana's token, so a second destination still sees whose
+telemetry it is. `VITE_DEPLOY_ENVIRONMENT` moves to the core (its note
+of the same day).
+
+- **Why:** the `analytics` Module's option to send backend telemetry to
+  PostHog too, without telemetry.ts knowing about PostHog.
+- **Touches:** `backend/src/telemetry.ts`,
+  `backend/test/observability.test.ts`,
+  `.github/actions/observability-stage/action.yml`,
+  `frontend/src/vite-env.d.ts`, `.github/workflows/frontend.yml`.
+- **Needs from you:** nothing. With neither variable set, nothing
+  changes.
+
+## 2026-12-21: Secrets in URLs no longer reach Grafana
+
+Grafana Faro put the page's full URL on every item it sent to Grafana
+Cloud, so with `auth` that included WorkOS's sign-in `code` and `state`.
+The backend's traces and logs carried each request's path and query the
+same way. Both now run everything they send through `scrub()` (the core's
+note of the same day): the browser in Faro's `beforeSend`, the backend in
+a span processor and a log processor ahead of the exporters.
+
+- **Why:** a secret in a URL was readable by anyone with access to the
+  Grafana Stack (lightbody/able#144). Sign-in codes are single-use, but
+  an app's own invite or reset links last longer.
+- **Touches:** `frontend/src/telemetry.ts` and its test (new),
+  `backend/src/telemetry.ts`, `backend/src/privacy.ts` (new, a copy of
+  `frontend/src/privacy.ts`; a test checks they match),
+  `backend/test/observability.test.ts`, `AGENTS.md`.
+- **Needs from you:** if a page or API path carries a secret, such as
+  `/invite/<token>`, add its prefix to `SECRET_PATHS` in both copies of
+  `privacy.ts`: paths aren't scrubbed until you do. What was sent before
+  stays in Grafana until its retention ends, so consider replacing any
+  long-lived links it holds. The backend's own output (`fly logs`) isn't
+  scrubbed.
+
+## 2026-12-20: Fingerprint tests on Vite 6 and Vitest 4, for security fixes
+
+`observability/fingerprint/` moves to Vite 6.4.6 and Vitest 4.1.12 with
+the core (its note of the same day), and source-map-js to ^1.2.2 for a
+high-severity alert.
+
+- **Why:** the alerts on Vite 5, Vitest 2 and source-map-js 1.2.1.
+- **Touches:** `observability/fingerprint/package.json`,
+  `test/observability.test.ts` in the backend (Fastify 5's
+  `loggerInstance`, see `backend`'s note), `package-lock.json`.
+- **Needs from you:** nothing. Fingerprints don't change.
+
+## 2026-12-20: protobufjs's install script approved
+
+OpenTelemetry's gRPC exporter pulls in protobufjs, whose install script
+npm 11 warns about unless `package.json`'s `allowScripts` approves it
+(Able's core note of the same day). `allowScripts` now lists it.
+
+- **Why:** a quiet install today, and one that keeps working once npm
+  blocks unapproved install scripts.
+- **Touches:** `package.json` (`allowScripts.protobufjs`).
+- **Needs from you:** nothing.
+
+## 2026-12-11: Error fingerprints, and readable browser stacks
+
+Every unexpected error gets a **fingerprint**, a short id that's the same
+for every occurrence of one bug: the backend's 500s and error log lines,
+and the browser's exceptions. A runtime error leaves the same evidence on
+both sides: an `exception` event and status ERROR on its trace, and a log
+line with its type, message, stack and fingerprint (`error.fingerprint`;
+`context_error_fingerprint` on the browser's Loki lines).
+
+The browser's exceptions go through a **telemetry proxy**, a Cloudflare Pages
+Function at `/telemetry/collect` on the frontend's own origin. It maps
+their minified stacks back to the original files, functions and lines,
+with an index of each chunk that CI builds from hidden source maps and
+uploads to a Cloudflare R2 bucket. The source maps are never deployed. It also sets
+Faro's own `fingerprint` field, so Grafana's Frontend Observability groups
+errors by the same fingerprint as the health check. Everything else Faro
+sends still goes straight to Grafana.
+
+The `health-check` skill counts errors by fingerprint, finds each one's
+issue with one search, and reopens a fixed bug that comes back as a
+regression. Issues from telemetry carry `Fingerprint:` and `Service:`
+lines.
+
+- **Why:** the health check grouped errors by message, so the same bug
+  with different ids looked like many, and it had to read open issues to
+  avoid filing one twice (lightbody/able#64). Minified browser stacks
+  weren't readable, and would have given a different fingerprint in each
+  browser and build.
+- **Touches:** `observability/fingerprint/` (new workspace package:
+  the fingerprint, the index builder, the proxy's logic, with golden
+  tests that must never change), `frontend/functions/telemetry/` (new),
+  `frontend/src/telemetry.ts`, `frontend/vite.config.ts`
+  (`sourcemap: "hidden"`), `frontend/tsconfig.json`,
+  `backend/src/observability.ts`, `backend/src/errors.ts`,
+  `backend/src/main.ts`, `backend/Dockerfile`, the root `package.json`,
+  `.github/workflows/frontend.yml` and `backend.yml`, `.github/deploy.env`,
+  `.gitignore`, `SECRETS.md`, `AGENTS.md`, and the `health-check`,
+  `observability`, `issues` and `factory` skills.
+- **The software factory** (with `software-factory`): its telemetry
+  sweep now also reopens a fixed bug that comes back, adding `triage` and
+  removing `ready`, without asking. That's a new thing it does unasked.
+- **The Cloudflare Pages project's settings:** once `TELEMETRY_BUCKET` is set, each
+  deploy writes a `wrangler.toml` with the proxy's variables and its R2
+  binding, which makes that file the source of the project's Functions
+  settings: variables or bindings added in the Cloudflare dashboard are
+  replaced, and its compatibility date becomes the one in
+  `write-wrangler-config.mjs` (2026-12-01). Before taking the change, check the Cloudflare Pages project
+  (`GET /accounts/<id>/pages/projects/<project>`, its
+  `deployment_configs`) and tell the user about any variables or
+  bindings set there. A `SOURCEMAP_INDEXES` binding is from an earlier
+  deploy of this change, not the dashboard. The deploy's existing Pages
+  Edit token is enough for the binding.
+- **`frontend/vite.config.ts`:** if the app's config already has a
+  `build` block (a harness page's `rollupOptions`, say), add
+  `sourcemap: "hidden"` to it rather than a second `build` key.
+- **Needs from you:** optional, about five minutes, and the only way to
+  get readable, mapped browser stacks: a Cloudflare R2 bucket, `<App Handle>-telemetry`,
+  with two lifecycle rules, which Claude makes once you add Workers R2
+  Storage Edit to its Cloudflare token for the task (and remove it after),
+  and an R2 token that can touch only that bucket
+  (`<App Handle>-ci-r2`): its Access Key ID as `TELEMETRY_R2_ACCESS_KEY_ID`
+  in `.github/deploy.env`, its Secret Access Key as the GitHub secret
+  `R2_UPLOAD_SECRET`. Turning R2 on in the Cloudflare dashboard asks for a payment method, even though
+  this stays far inside the free tier. `able/modules/observability/SETUP.md`,
+  "Readable browser stacks, for an app that already has this Module", has
+  the steps and what to tell the user. Until then, deploys warn, and
+  browser errors are fingerprinted as `unmapped`; everything else works.
+
+## 2026-12-02: A `health-check` skill
+
+A new skill for "is anything wrong in Production?": a fixed set of
+questions (errors grouped by where they happen, and a short list of key
+metrics against the same hours a week earlier) and one issue search per
+problem before proposing a bug. It doesn't explore the whole stack, so a
+check costs about the same each time. It ends with "This app's key
+metrics", for your own. The `software-factory` Module's sweep follows it.
+
+- **Why:** the `observability` skill is for digging into a problem you
+  already know about; this is for finding one. It's a first version, and
+  will improve (lightbody/able#64).
+- **Touches:** `.claude/skills/health-check/` (new), a paragraph in
+  `AGENTS.md`'s "Querying it from a session", and a line in `README.md`.
+- **Needs from you:** nothing. If a query's labels don't match what your
+  app sends, the skill says so in its report, so you can fix it.
+
+## 2026-11-30: Issues from telemetry
+
+With the core's GitHub issues: the `issues` skill's "From telemetry"
+section and a `from-telemetry` label, for issues Claude files from what
+it found in the app's telemetry. Claude proposes such an issue in chat
+and files it only when the user says yes. It describes the pattern, never
+user ids or user content.
+
+- **Why:** a problem found in telemetry can be tracked like any other
+  bug, without leaking user data into a (possibly public) issue.
+- **Touches:** `.claude/skills/issues/SKILL.md` (marked lines),
+  `.claude/skills/observability/SKILL.md` ("Mind privacy"), and a line in
+  `README.md`'s "Issues".
+- **Needs from you:** nothing. Claude creates the `from-telemetry` label
+  with the core's labels.
+
+## 2026-11-29: Record Preview checks in the PR
+
+The `observability` skill's "Verify your own PRs" now says to write what
+was checked on the Preview into the PR description's "Verified on the
+Preview" section, without user ids.
+
+- **Why:** part of the core's "Specs and Plans": the PR records how each
+  criterion was checked.
+- **Touches:** `.claude/skills/observability/SKILL.md`.
+- **Needs from you:** nothing.
+
+## 2026-11-12: Telemetry preloads through NODE_OPTIONS, with its own deploy step
+
+The backend's Dockerfile sets `NODE_OPTIONS` to preload `telemetry.js`,
+where the start command used to carry a flag. `observability-stage` is the
+deploy step that turns export on.
+
+- **Why:** the start command is the same with or without telemetry.
+- **Touches:** `backend/Dockerfile`,
+  `.github/actions/observability-stage/`, `deploy-backend`.
+- **Needs from you:** nothing. After the first deploy, check telemetry
+  still arrives.

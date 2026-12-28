@@ -1,0 +1,17 @@
+{
+  "name": "myapp",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "frontend",
+    "backend",
+    "e2e",
+    "observability/fingerprint"
+  ],
+  "allowScripts": {
+    "esbuild": true,
+    "fsevents": true,
+    "protobufjs": true,
+    "core-js": false
+  }
+}

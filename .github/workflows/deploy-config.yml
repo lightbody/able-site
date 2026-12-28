@@ -1,0 +1,57 @@
+name: Deploy config
+
+# Reusable check: deploy jobs run only once every required value in
+# .github/deploy.env is filled in. A key whose comment just above it
+# says "(optional)" may stay empty: nothing deploys from it. Keeps the empty template, and a new app
+# mid-setup, from attempting (and failing) deploys.
+#
+# Once an app is live (the base branch's deploy.env is complete), a pull
+# request that leaves a value empty fails instead: skipping would show
+# green and deploy nothing, Production included. A PR that adds a Module
+# fills in its config before it merges.
+#
+# A run Dependabot started reports "not configured" too: GitHub gives it
+# only Dependabot secrets, none of the app's, so a deploy would fail.
+# Dependabot opens no pull requests here (AGENTS.md, "Dependency
+# updates"), but one that turns up gets no Preview this way rather than
+# a failed deploy.
+on:
+  workflow_call:
+    outputs:
+      configured:
+        description: "'true' when .github/deploy.env has no empty values"
+        value: ${{ jobs.check.outputs.configured }}
+
+jobs:
+  check:
+    name: Check deploy config
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || '' }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [ "$ACTOR" = "dependabot[bot]" ]; then
+            echo "::notice::Skipping deploys: Dependabot started this run, and GitHub gives it none of the app's secrets. A pull request that replaces it gets a Preview (AGENTS.md, \"Dependency updates\")."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Empty keys, except one right under a comment saying "(optional)".
+          empty() { awk '/^[A-Z_]+=[[:space:]]*$/ && prev !~ /^#.*\(optional\)/ { sub(/=.*/, ""); print } { prev = $0 }' | paste -sd' '; }
+          missing="$(empty < .github/deploy.env)"
+          if [ -z "$missing" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -n "$BASE_REF" ] && git fetch --quiet --depth=1 origin "$BASE_REF" \
+             && base="$(git show FETCH_HEAD:.github/deploy.env 2>/dev/null)" \
+             && [ -z "$(printf '%s\n' "$base" | empty)" ]; then
+            echo "::error file=.github/deploy.env::The app is live ($BASE_REF's deploy.env is complete), but this pull request leaves these empty: $missing. Fill them in before merging, or every deploy would skip."
+            exit 1
+          fi
+          echo "::notice::Skipping deploys: .github/deploy.env has no value for: $missing"
+          echo "configured=false" >> "$GITHUB_OUTPUT"
