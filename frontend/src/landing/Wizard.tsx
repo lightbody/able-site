@@ -3,7 +3,7 @@
 // hidden until it's current, so its text is in the HTML the server sends.
 import {
   forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState,
-  type ReactNode,
+  type KeyboardEvent, type ReactNode,
 } from "react";
 import { wizardPromptCopied, wizardStarted } from "./events";
 import { appNameOf, DEFAULT_NAME, handleOf, newRepoUrl, setupPrompt } from "./names";
@@ -123,8 +123,7 @@ export const Wizard = forwardRef<WizardHandle>(function Wizard(_props, ref) {
               type="text"
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
-              // Not the Enter that picks a word in a Japanese or Chinese keyboard.
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) next(); }}
+              onKeyDown={(e) => { if (e.key === "Enter" && !picksWord(e)) next(); }}
               enterKeyHint="next"
               autoComplete="off"
               autoCapitalize="words"
@@ -179,6 +178,14 @@ export const Wizard = forwardRef<WizardHandle>(function Wizard(_props, ref) {
     </div>
   );
 });
+
+/**
+ * Whether this key only picks a word in, say, a Japanese or Chinese keyboard.
+ * Safari sends it once the word is finished, marked by nothing but keyCode 229.
+ */
+function picksWord(e: KeyboardEvent) {
+  return e.nativeEvent.isComposing || e.keyCode === 229;
+}
 
 function Step(props: { current: boolean; shot: string; width: number; alt: string; children: ReactNode }) {
   return (

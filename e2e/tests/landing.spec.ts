@@ -92,6 +92,17 @@ test("[LAND-6] the browser takes over the served HTML cleanly", { tag: "@deploye
   expect(errors).toEqual([]);
 });
 
+test("[LAND-8] the Enter that picks a word in a Japanese keyboard stays on the step", async ({ page }) => {
+  await page.goto("/");
+  const name = page.getByLabel("Name your app.");
+  // As Chromium sends it, then as Safari does.
+  await name.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await name.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
+  await expect(marker(page, "Name")).toHaveAttribute("aria-current", "step");
+  await name.press("Enter");
+  await expect(marker(page, "Repo")).toHaveAttribute("aria-current", "step");
+});
+
 test("[LAND-8] a name typed before the script arrives is kept", { tag: "@deployed" }, async ({ page }) => {
   let deliver = () => {};
   const held = new Promise<void>((resolve) => { deliver = resolve; });
