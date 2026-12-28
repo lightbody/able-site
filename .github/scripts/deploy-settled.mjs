@@ -5,11 +5,10 @@
 //
 // Cloudflare's servers don't all get a new deploy at the same moment. For a
 // while, one can serve the new page and another, asked for that page's
-// script or stylesheet, not have it yet and answer with the app's HTML
-// instead (frontend/public/_redirects). The page then stands there unstyled
-// or dead, and a test fails for no fault of its own. One good answer proves
-// nothing, so this asks over and over and goes on only once every answer has
-// been right for a while.
+// script or stylesheet, not have it yet and answer 404. The page then stands
+// there unstyled or dead, and a test fails for no fault of its own. One good
+// answer proves nothing, so this asks over and over and goes on only once
+// every answer has been right for a while.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 

@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- What Cloudflare Pages answers, with status 404, for an address the site
+     doesn't have (docs/specs/landing.md, LAND-17). Without this file it would
+     send the landing page instead, even for a missing script, and browsers
+     would keep that for a day. It stands alone, so it needs no other file. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Page not found — Able</title>
+    <meta name="theme-color" content="#080a09">
+    <meta name="color-scheme" content="dark">
+    <style>
+      body {
+        margin: 0; min-height: 100vh; min-height: 100svh; box-sizing: border-box; padding: 24px;
+        display: grid; place-content: center; justify-items: center; text-align: center;
+        background: #080a09; color: #a3ada7;
+        font: 400 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      svg { width: 40px; height: 40px; color: #6fdc9f; }
+      h1 { margin: 20px 0 8px; font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.03em; color: #f2f5f3; }
+      p { margin: 0 0 28px; }
+      a { padding: 10px 20px; border-radius: 8px; background: #6fdc9f; color: #04140b; font-weight: 500; text-decoration: none; }
+      a:focus-visible { outline: 2px solid #6fdc9f; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 2c6 5 9 10 9 15a9 9 0 0 1-18 0c0-5 3-10 9-15Z" fill="currentColor"/>
+      <path d="M16 9v19M16 16l-4-3M16 21l5-4" stroke="#080a09" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    </svg>
+    <h1>Page not found</h1>
+    <p>There's nothing at this address.</p>
+    <a href="/">Go to Able's home page</a>
+  </body>
+</html>
