@@ -3,8 +3,8 @@
 #   Create: scripts/gcx frontend apps create -f observability/faro-app.yaml
 #   Update: scripts/gcx frontend apps update <slug-id> -f observability/faro-app.yaml
 #     where <slug-id> is .[0].metadata.name from
-#     `scripts/gcx frontend apps get myapp-frontend -o json` (a list), e.g.
-#     myapp-frontend-6445 -- not the plain name.
+#     `scripts/gcx frontend apps get able-site-frontend -o json` (a list), e.g.
+#     able-site-frontend-6445 -- not the plain name.
 # Both need the Claude Code Token's Grafana service account widened to
 # Frontend Observability -> Editor for the task (SECRETS.md, "Widening a
 # token for a task"). The collector URL it yields goes in
@@ -15,11 +15,12 @@
 apiVersion: faro.ext.grafana.app/v1alpha1
 kind: FaroApp
 metadata:
-  name: myapp-frontend
+  name: able-site-frontend
 spec:
-  name: myapp-frontend
+  name: able-site-frontend
   appType: web
   runtime: web-js
   corsOrigins:
-    - url: https://myapp-frontend.pages.dev
-    - url: https://*.myapp-frontend.pages.dev
+    - url: https://able-site-frontend.pages.dev
+    - url: https://*.able-site-frontend.pages.dev
+    - url: https://able.lightbody.net
