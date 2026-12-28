@@ -14,8 +14,12 @@ Able itself, so the site also proves the template works.
 
 ### How it fits together
 
-- **The page** (`frontend/src/App.tsx`) is a single-page app. Each feature
-  adds one line to it.
+- **The page** (`frontend/src/App.tsx`) is one landing page, one line per
+  section. The sections and the setup wizard are in
+  `frontend/src/landing/`, and `docs/specs/landing.md` says what they do.
+- **Its text is in the HTML too**: the build renders the page into
+  `index.html` (`frontend/prerender.mjs`), so it can be read without
+  JavaScript. `npm run dev` skips that.
 - **Telemetry**: page loads, errors and requests are recorded, each
   labelled with the deploy it came from. See "Observability" below.
 
@@ -47,7 +51,7 @@ cp .env.example .env
 npm run dev                        # Vite dev server on :5173
 ```
 
-Open http://localhost:5173 and you should see "Able Site".
+Open http://localhost:5173 and you should see the landing page.
 
 ### Tests
 

@@ -84,6 +84,14 @@ runs:
           done
         done
 
+    - name: Wait until every server has it
+      # The check above needs one good answer; this one needs them all.
+      if: inputs.wait-for != ''
+      shell: bash
+      env:
+        BASE_URL: ${{ inputs.base-url }}
+      run: node .github/scripts/deploy-settled.mjs "$BASE_URL" "$GITHUB_SHA"
+
     - name: Run the tests
       shell: bash
       working-directory: e2e

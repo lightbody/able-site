@@ -43,6 +43,10 @@ import { scrub, scrubText } from "./privacy";
  *   note_created: { source: "quick_add" | "menu" };
  */
 export interface AnalyticsEvents {
+  /** docs/specs/landing.md, "Analytics": how many visitors try to set up an app? */
+  wizard_started: Record<string, never>;
+  /** docs/specs/landing.md, "Analytics": how many who start get to the prompt? */
+  wizard_prompt_copied: Record<string, never>;
 }
 
 let posthog: PostHog | undefined;

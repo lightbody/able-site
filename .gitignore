@@ -1,6 +1,7 @@
 # Node
 node_modules/
 dist/
+dist-ssr/
 .vite/
 # Built in CI for the telemetry proxy: its source map indexes and config
 frontend/sourcemap-index/
