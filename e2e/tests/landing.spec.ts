@@ -121,6 +121,20 @@ test("[LAND-8] a name typed before the script arrives is kept", { tag: "@deploye
   await expect(page.getByText("Name it my-garden.")).toBeVisible();
 });
 
+test("[LAND-17] an address the site doesn't have is not found", { tag: ["@deployed", "@smoke"] }, async ({ page }) => {
+  const response = await page.goto("/no-such-page");
+  expect(response!.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await page.getByRole("link", { name: "Go to Able's home page" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /software factory/ })).toBeVisible();
+});
+
+test("[LAND-17] a missing script is not found, and isn't kept", { tag: ["@deployed", "@smoke"] }, async ({ request }) => {
+  const response = await request.get("/assets/index-missing.js");
+  expect(response.status()).toBe(404);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+});
+
 test("[LAND-7] the wizard starts at Name, with Todoable filled in", { tag: "@mobile" }, async ({ page }) => {
   await page.goto("/");
   await expect(page.getByLabel("Name your app.")).toHaveValue("Todoable");

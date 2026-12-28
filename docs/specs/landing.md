@@ -32,6 +32,10 @@ Its look and wording carry over unchanged.
 - **LAND-6** The page's text is in the HTML the server sends too,
   so search engines and AI agents can read it without running
   JavaScript.
+- **LAND-17** An address the site doesn't have answers "Page not found"
+  with status 404 and a link to the home page, and browsers are told not
+  to keep that answer. This covers files too: a script that's missing for
+  a moment during a deploy must not stay broken for a visitor.
 
 ### The setup wizard
 
