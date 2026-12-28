@@ -47,7 +47,7 @@ cp .env.example .env
 npm run dev                        # Vite dev server on :5173
 ```
 
-Open http://localhost:5173 and you should see "Able Site".
+Open http://localhost:5173 and you should see the Able Site page.
 
 ### Tests
 
