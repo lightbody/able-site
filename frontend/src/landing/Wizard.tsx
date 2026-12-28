@@ -3,7 +3,7 @@
 // hidden until it's current, so its text is in the HTML the server sends.
 import {
   forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState,
-  type FormEvent, type ReactNode,
+  type ReactNode,
 } from "react";
 import { wizardPromptCopied, wizardStarted } from "./events";
 import { appNameOf, DEFAULT_NAME, handleOf, newRepoUrl, setupPrompt } from "./names";
@@ -87,11 +87,6 @@ export const Wizard = forwardRef<WizardHandle>(function Wizard(_props, ref) {
     else go(step + 1);
   }
 
-  function submitName(e: FormEvent) {
-    e.preventDefault();
-    next();
-  }
-
   return (
     <div className="wizard" ref={card}>
       <div className="wizard-bar">
@@ -115,7 +110,9 @@ export const Wizard = forwardRef<WizardHandle>(function Wizard(_props, ref) {
         </button>
       </div>
 
-      <form className="wizard-step" hidden={step !== 1} onSubmit={submitName}>
+      {/* Not a <form>: until the script has loaded, Enter in one would
+          reload the page and lose the name. */}
+      <section className="wizard-step" hidden={step !== 1}>
         <div className="step-body">
           <div className="step-main">
             <label className="step-text" htmlFor="app-name">Name your app.</label>
@@ -126,6 +123,9 @@ export const Wizard = forwardRef<WizardHandle>(function Wizard(_props, ref) {
               type="text"
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
+              // Not the Enter that picks a word in a Japanese or Chinese keyboard.
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) next(); }}
+              enterKeyHint="next"
               autoComplete="off"
               autoCapitalize="words"
               spellCheck={false}
@@ -133,7 +133,7 @@ export const Wizard = forwardRef<WizardHandle>(function Wizard(_props, ref) {
             />
           </div>
         </div>
-      </form>
+      </section>
 
       <Step
         current={step === 2}

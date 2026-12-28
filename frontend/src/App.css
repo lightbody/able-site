@@ -343,11 +343,10 @@ h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.1; letter-spacing: -.
 @media (min-width: 760px) {
   .step-body:has(.shot) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; }
 }
-.step-text { display: block; margin: 0 0 16px; font: 500 1.4rem/1.4 var(--sans); letter-spacing: -.025em; color: var(--ink); }
+.step-text { display: block; margin: 0 0 16px; font: 500 1.4rem/1.4 var(--sans); letter-spacing: -.025em; color: var(--ink); overflow-wrap: anywhere; }
 @media (min-width: 760px) { .step-text { font-size: 1.5rem; } }
 .step-text:focus { outline: none; }
 .step-text a { color: var(--accent); text-underline-offset: 3px; }
-.step-text code { white-space: nowrap; }
 
 .app-name {
   display: block; width: 100%; max-width: 360px;

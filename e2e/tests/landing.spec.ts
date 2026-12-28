@@ -42,11 +42,19 @@ test("[LAND-2] [LAND-4] fits a phone's screen", { tag: "@mobile" }, async ({ pag
   const site = page.getByRole("navigation", { name: "Site" });
   await expect(site.getByRole("link", { name: "FAQ" })).toBeVisible();
   await expect(site.getByRole("link", { name: "Stack" })).toBeHidden();
-  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(await overflow()).toBeLessThanOrEqual(0);
-  for (let i = 1; i < 6; i++) {
-    await next(page).click();
-    expect(await overflow()).toBeLessThanOrEqual(0);
+  // Against clientWidth: a phone's innerWidth grows along with the content.
+  const overflow = () =>
+    page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  // The longest names the field takes: one that can wrap, and one that can't.
+  for (const name of ["My Neighbourhood Community Garden Planner".slice(0, 40), "W".repeat(40)]) {
+    await page.goto("/");
+    expect(await overflow()).toBe(0);
+    await page.getByLabel("Name your app.").fill(name);
+    for (const step of ["Repo", "GitHub", "Environment", "Session", "Prompt"]) {
+      await next(page).click();
+      await expect(marker(page, step)).toHaveAttribute("aria-current", "step");
+      expect(await overflow(), `${step}, for ${name}`).toBe(0);
+    }
   }
 });
 
@@ -82,6 +90,24 @@ test("[LAND-6] the browser takes over the served HTML cleanly", { tag: "@deploye
   await openAt(page, 2);
   await expect(page.getByText("Make its repo from the")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("[LAND-8] a name typed before the script arrives is kept", { tag: "@deployed" }, async ({ page }) => {
+  let deliver = () => {};
+  const held = new Promise<void>((resolve) => { deliver = resolve; });
+  await page.route(/\/assets\/index-.*\.js/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  const name = page.getByLabel("Name your app.");
+  await name.fill("My Garden");
+  await name.press("Enter");
+  deliver();
+  await page.waitForLoadState("load");
+  await expect(name).toHaveValue("My Garden");
+  await name.press("Enter");
+  await expect(page.getByText("Name it my-garden.")).toBeVisible();
 });
 
 test("[LAND-7] the wizard starts at Name, with Todoable filled in", { tag: "@mobile" }, async ({ page }) => {
