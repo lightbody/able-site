@@ -21,7 +21,7 @@ const url = `${origin}/assets/main-abc.js`;
 
 function payload(frames, extra = {}) {
   return {
-    meta: { app: { name: "myapp-frontend", namespace: "myapp", version: "abc123", environment: "myapp" }, session: { id: "s1" } },
+    meta: { app: { name: "able-site-frontend", namespace: "able-site", version: "abc123", environment: "able-site" }, session: { id: "s1" } },
     exceptions: [
       { type: "Error", value: "could not save item 12345", timestamp: "2026-12-11T17:00:00.000Z", stacktrace: { frames }, ...extra },
     ],
@@ -93,7 +93,7 @@ describe("processPayload", () => {
     const trace = { trace_id: "0af7651916cd43dd8448eb211c80319c", span_id: "b7ad6b7169203331" };
     const p = await processPayload(payload(chromium, { trace }), { origin, loadIndex });
     const rs = p.traces.resourceSpans[0];
-    expect(rs.resource.attributes).toContainEqual({ key: "service.name", value: { stringValue: "myapp-frontend" } });
+    expect(rs.resource.attributes).toContainEqual({ key: "service.name", value: { stringValue: "able-site-frontend" } });
     const span = rs.scopeSpans[0].spans[0];
     expect(span).toMatchObject({ traceId: trace.trace_id, parentSpanId: trace.span_id, name: "exception", status: { code: 2 } });
     const fp = p.exceptions[0].context.error_fingerprint;

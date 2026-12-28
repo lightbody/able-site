@@ -1,6 +1,6 @@
 # docs
 
-Requirements and plans for My App, kept next to the code.
+Requirements and plans for Able Site, kept next to the code.
 
 | Path | What's there |
 |---|---|

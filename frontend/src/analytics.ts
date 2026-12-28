@@ -43,10 +43,6 @@ import { scrub, scrubText } from "./privacy";
  *   note_created: { source: "quick_add" | "menu" };
  */
 export interface AnalyticsEvents {
-  // able:begin postgres
-  /** docs/specs/greetings.md, "Analytics": do signed-in people post? */
-  greeting_posted: Record<string, never>;
-  // able:end
 }
 
 let posthog: PostHog | undefined;

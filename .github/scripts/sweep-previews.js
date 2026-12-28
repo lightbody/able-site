@@ -6,7 +6,6 @@
 // Deletes only what GitHub says belongs to a closed PR. Anything it can't
 // look up or delete is left alone, and fails the job once the rest is done.
 const { listCloudflarePreviewDeployments, deleteCloudflarePreviewDeployments } = require("./cleanup-cf-pages.js");
-const { deleteNeonPreviewBranch } = require("./delete-neon-branch.js"); // able:only postgres
 
 // A PR that has just closed belongs to its own teardown, which may still be
 // queued or running.
@@ -17,10 +16,6 @@ async function sweepPreviews({
   context,
   core,
   pages,
-  exec, // able:only backend
-  flyBackendApp, // able:only backend
-  neonApiKey, // able:only postgres
-  neonProjectId, // able:only postgres
 }) {
   const failures = [];
   const deleted = [];
@@ -35,50 +30,6 @@ async function sweepPreviews({
     }
   }
 
-  // able:begin backend
-  async function flyctl(...args) {
-    // Left to itself, getExecOutput's error has only the exit code.
-    const { exitCode, stdout, stderr } = await exec.getExecOutput("flyctl", args, {
-      silent: true,
-      ignoreReturnCode: true,
-    });
-    if (exitCode !== 0) {
-      throw new Error(`flyctl ${args.slice(0, 2).join(" ")} exited ${exitCode}: ${stderr.trim()}`);
-    }
-    return stdout;
-  }
-
-  async function listFlyApps() {
-    const apps = JSON.parse(await flyctl("apps", "list", "--json"));
-    return apps.map((app) => app.Name);
-  }
-  // able:end
-
-  // able:begin postgres
-  async function listNeonBranches() {
-    const res = await fetch(
-      `https://console.neon.tech/api/v2/projects/${neonProjectId}/branches?limit=10000`,
-      { headers: { Authorization: `Bearer ${neonApiKey}`, Accept: "application/json" } },
-    );
-    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-    return (await res.json()).branches.map((branch) => branch.name);
-  }
-  // able:end
-
-  // able:begin backend
-  // For something named after its PR's number. The whole name has to match,
-  // so Production's never does.
-  function numbered(prefix) {
-    return {
-      isPreview: (name) => name.startsWith(prefix) && /^\d+$/.test(name.slice(prefix.length)),
-      pullsOf: async (name) => {
-        const pull_number = Number(name.slice(prefix.length));
-        return [(await github.rest.pulls.get({ ...context.repo, pull_number })).data];
-      },
-    };
-  }
-  // able:end
-
   const kinds = [
     {
       // Pages knows a deployment's branch, not its PR, and a branch may have
@@ -92,22 +43,6 @@ async function sweepPreviews({
       },
       remove: (branch) => deleteCloudflarePreviewDeployments({ ...pages, branch }),
     },
-    // able:begin backend
-    {
-      label: "Fly app",
-      ...numbered(`${flyBackendApp}-pr-`),
-      list: listFlyApps,
-      remove: (name) => flyctl("apps", "destroy", name, "--yes"),
-    },
-    // able:end
-    // able:begin postgres
-    {
-      label: "Neon branch",
-      ...numbered("preview/pr-"),
-      list: listNeonBranches,
-      remove: (branch) => deleteNeonPreviewBranch({ apiKey: neonApiKey, projectId: neonProjectId, branch }),
-    },
-    // able:end
   ];
 
   const closedForGood = (pr) => pr.state === "closed" && Date.now() - Date.parse(pr.closed_at) > GRACE_MS;

@@ -1,10 +1,8 @@
 {
-  "name": "myapp",
+  "name": "able-site",
   "private": true,
   "workspaces": [
-    "shared",
     "frontend",
-    "backend",
     "e2e",
     "observability/fingerprint"
   ],

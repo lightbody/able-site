@@ -65,10 +65,10 @@ describe("analytics", () => {
   });
 
   it("tags every event with the deploy's environment and version", async () => {
-    enable({ VITE_DEPLOY_ENVIRONMENT: "myapp-pr7", VITE_APP_VERSION: "abc123" });
+    enable({ VITE_DEPLOY_ENVIRONMENT: "able-site-pr7", VITE_APP_VERSION: "abc123" });
     await initAnalytics();
     expect(ph.register).toHaveBeenCalledWith({
-      deployment_environment: "myapp-pr7",
+      deployment_environment: "able-site-pr7",
       app_version: "abc123",
       $geoip_disable: true,
     });
@@ -135,12 +135,12 @@ describe("analytics", () => {
   });
 
   it("tags events again after reset() clears them, so signing out keeps them", async () => {
-    enable({ VITE_DEPLOY_ENVIRONMENT: "myapp" });
+    enable({ VITE_DEPLOY_ENVIRONMENT: "able-site" });
     await initAnalytics();
     setAnalyticsUser("user_01ABC");
     ph.register.mockClear();
     setAnalyticsUser(null);
-    expect(ph.register).toHaveBeenCalledWith(expect.objectContaining({ deployment_environment: "myapp", $geoip_disable: true }));
+    expect(ph.register).toHaveBeenCalledWith(expect.objectContaining({ deployment_environment: "able-site", $geoip_disable: true }));
     expect(ph.reset.mock.invocationCallOrder[0]).toBeLessThan(ph.register.mock.invocationCallOrder[0]);
   });
 

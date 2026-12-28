@@ -5,5 +5,5 @@ import { expect, test } from "../fixtures";
 
 test("shows the app's name", { tag: ["@smoke", "@mobile"] }, async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "My App" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Able Site" })).toBeVisible();
 });

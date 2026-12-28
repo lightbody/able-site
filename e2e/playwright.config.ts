@@ -37,7 +37,6 @@ export default defineConfig({
   reporter: ci
     ? [["list"], ["html", { open: "never" }], ["json", { outputFile: "test-results/results.json" }]]
     : "list",
-  globalTeardown: "./support/delete-test-users.ts", // able:only auth
   use: {
     baseURL: target ?? "http://localhost:5173",
     // Traces are expensive to record: only on a retry in CI, and off
@@ -67,10 +66,5 @@ export default defineConfig({
         cwd: "..",
         url: "http://localhost:5173",
         reuseExistingServer: !ci,
-        // able:begin auth
-        // The app won't start without a WorkOS Client ID. Signing in can't
-        // work on localhost anyway, so any value does for the signed-out pages.
-        env: { VITE_WORKOS_CLIENT_ID: process.env.VITE_WORKOS_CLIENT_ID ?? "client_e2e_local" },
-        // able:end
       },
 });

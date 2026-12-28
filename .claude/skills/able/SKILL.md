@@ -329,11 +329,6 @@ When the user asks for a capability Able offers as a Module:
    file, run the app's stripper (step 5) with the app's Modules plus the
    new one, and take the lines it adds. `MODULE.md`
    also lists the npm packages to add and the edits markers can't show.
-<!-- able:begin postgres -->
-   A Module's database migrations have no number in Able: give each one
-   the next number after the app's own migrations, keeping their name
-   order among themselves.
-<!-- able:end -->
 4. Do the Module's `SETUP.md` with the user: its "Adding it to a live
    app" section first, then the sections it says apply, in order. Skip
    what this app already has, and follow the ground rules at the top of

@@ -35,7 +35,6 @@ jobs:
             exit 0
           fi
           docs='^docs/'
-          docs='^(docs|able/docs)/' # able:only template
           other="$(git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -Ev "$docs" || true)"
           if [ -z "$other" ]; then
             echo "::notice::Only docs/ changed: skipping the builds and the Preview."

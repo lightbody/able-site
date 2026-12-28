@@ -1,16 +1,14 @@
 ---
 name: analytics
-description: Plan, name, add and read My App's product analytics events (PostHog). Use when writing a Spec's "Analytics" section, building or changing a feature that people use, adding a track() call, reviewing a PR for missing events, or asking how people use the app (which features, how often, where they drop off) before building or changing something.
+description: Plan, name, add and read Able Site's product analytics events (PostHog). Use when writing a Spec's "Analytics" section, building or changing a feature that people use, adding a track() call, reviewing a PR for missing events, or asking how people use the app (which features, how often, where they drop off) before building or changing something.
 ---
 
 # Product analytics
 
-My App sends product analytics to PostHog: which features people use, and
+Able Site sends product analytics to PostHog: which features people use, and
 how. This answers what *people* do, not how the *system* behaves (errors,
 latency, load): "is anyone using it?", not "is it broken?".
-<!-- able:begin observability -->
 That's Grafana's job: the `observability` skill.
-<!-- able:end -->
 
 ## What the app sends
 
@@ -143,22 +141,11 @@ isn't connected or a call fails, say so rather than guessing at usage.
 -- Who used each feature this week (Production)
 SELECT event, count() AS times, count(DISTINCT person_id) AS people
 FROM events
-WHERE properties.deployment_environment = 'myapp'
+WHERE properties.deployment_environment = 'able-site'
   AND timestamp > now() - INTERVAL 7 DAY
   AND event NOT LIKE '$%'
 GROUP BY event ORDER BY people DESC
 ```
-
-<!-- able:begin backend,observability -->
-With `POSTHOG_OTEL=on`, PostHog also holds a copy of the backend's
-traces, metrics and logs. Use Grafana (the `observability` skill) for
-those all the same: it has the error fingerprints and the health check.
-The copy's traces carry each visitor's IP address (`client.address`) and,
-when the app knows who they are, their user id. PostHog keeps logs and traces for
-14 days by default, which the owner can lengthen for a fee, and its
-"Discard client IP data" setting doesn't apply to them. Say so whenever
-the option or that retention comes up.
-<!-- able:end -->
 
 ## Reviewing
 

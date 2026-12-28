@@ -1,6 +1,6 @@
 ---
 name: e2e
-description: Write, run and fix My App's browser tests (Playwright, in e2e/), and work out why one failed. Use when adding or changing a test, when a feature needs one, when the "Browser tests" check fails on a pull request, when a test is flaky, or when a Production @smoke run failed.
+description: Write, run and fix Able Site's browser tests (Playwright, in e2e/), and work out why one failed. Use when adding or changing a test, when a feature needs one, when the "Browser tests" check fails on a pull request, when a test is flaky, or when a Production @smoke run failed.
 ---
 
 # Browser tests
@@ -16,65 +16,6 @@ This skill is how to follow them.
 | This session, or Development | Tests that need nothing deployed: harness pages and pages you can see signed out | `npm test --workspace=e2e`, which starts Vite itself |
 | Each Preview | Every test | CI, on every push to a PR: the "Browser tests" job in `frontend.yml` |
 | Production | Only the tests tagged `@smoke`, which must be read-only | CI, after each deploy to `main` |
-
-<!-- able:begin auth -->
-Tests tagged `@signed-in` start signed in as a **Test User**: each test
-worker makes one for the run with `WORKOS_API_KEY`, already verified,
-signs it in through WorkOS's API, and deletes it afterwards
-(`e2e/support/sign-in.ts`). Nothing automates WorkOS's hosted sign-in
-page: it asks a browser in CI to prove it's human. The key is a CI Token
-only CI has, so in a session signed-in tests can't run: push, and let CI
-run them. Never ask the user for the key, and never add a sign-in bypass
-to the app. A test that needs its own session, such as one that signs
-out, makes its own (`TestUser.make`).
-
-A test tagged both `@smoke` and `@signed-in` signs in as the **Smoke
-User** instead: the real account the owner set up by hand
-(`SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD`, `SECRETS.md`), wherever the
-test runs. The state that account is in is written at the top of the
-smoke test files. Rely only on that, and leave it as you found it: a
-smoke test that changes anything undoes it in a `finally`. If the app has
-no Smoke User yet, smoke tests stay signed-out.
-
-### Datasets
-
-A signed-in test should start from a **dataset**, not from an empty
-account or from clicking through setup. That's the default: an empty
-account is the exception, for tests of first use. The app should always
-have at least one dataset for its main feature. When a feature lands
-without one, add it (with a backend test), and give the feature a browser
-test that uses it:
-
-```ts
-test.describe("with a family", () => {
-  test.use({ dataset: "family-with-kids" });
-  test("…", { tag: ["@deployed", "@signed-in"] }, async ({ page }) => { … });
-});
-```
-
-It gets a fresh Test User of its own, with the dataset loaded through
-`POST /e2e/init/:dataset` on the Preview's backend. The registry,
-`backend/src/e2e/datasets.ts`, lists each dataset with a one-line
-description: pick from it before writing a new one. A dataset is a
-function run in the backend with the Test User's id. Build it from the
-app's own domain functions, so seeded data follows the app's rules, and
-write SQL only where no function exists. Give each new one a backend
-test that loads it and checks what it made. People a dataset adds
-besides the Test User (a family's kids, say) are data only: nobody signs
-in as them. Add them through the app's own functions too (its invite or
-join flow, say), with made-up ids, so its rules still apply. A test that
-must act as a second person makes a second `TestUser` and has it join
-through a dataset.
-
-The first browser test that loads a dataset is also what proves the
-WorkOS JWT template is in place: without it, `/e2e/init` answers
-`not_a_test_user` (an Environment failure: `SECRETS.md`, "Test Users", says what the template must hold).
-
-The route exists only on Previews, and accepts only Test Users (a claim
-WorkOS's JWT template copies from their metadata). So a dataset can't
-run here, in Development or against Production, and a `@smoke` test
-never uses one.
-<!-- able:end -->
 
 In Claude Code cloud sessions, Chromium is preinstalled and
 `playwright.config.ts` uses it. Never run `playwright install` there.
@@ -92,7 +33,6 @@ npm test --workspace=e2e -- tests/home.spec.ts --trace on  # one file, with a tr
 - **Tag it** (`test("…", { tag: ["@deployed"] }, …)`):
   - `@deployed`: needs something only a deployed app has, so it can't
     run on localhost.
-  - `@signed-in`: starts signed in (see "Where they run"). Always add `@deployed` with it. <!-- able:only auth -->
   - `@smoke`: also runs against Production after each deploy. It reads,
     and anything it changes, it undoes.
   - `@mobile`: also runs at a phone's size (the `mobile` project).
@@ -117,10 +57,6 @@ npm test --workspace=e2e -- tests/home.spec.ts --trace on  # one file, with a tr
 - **Hold time and data still.** Use `page.clock` for anything that depends
   on the time of day. Give data a test creates a unique name
   (`Date.now().toString(36)`), so a retry never finds its own earlier row.
-  <!-- able:begin postgres -->
-  A Preview's database starts as a copy of Production's and is thrown away
-  with the Preview.
-  <!-- able:end -->
 - **Know the screen before a `@deployed` test.** Those run only in CI,
   and each try costs a Preview deploy (minutes). Read the feature's Spec
   first, and look at the screen through a harness page where there is
@@ -179,9 +115,6 @@ quote request headers or bodies from one, in chat or on GitHub.
 | **Drift** | This PR changed the criterion, or changed copy, labels or layout that no criterion pins down, and the test still expects the old. | The test, to match. |
 | **Test bug** | The trace shows the test racing the app, or targeting the wrong element, with the app behaving correctly. | How the test waits or locates. |
 | **Environment** | The Preview wasn't up, or a service the app runs on failed. | Nothing yet: re-run the job once. If it fails again, report it. |
-| **Environment: Smoke User missing on this Preview** | A `@smoke @signed-in` test fails on a Preview because the Smoke User's data isn't there: the Preview's database was copied from Production before the Smoke User was set up. | Reset that Preview's database from Production: `neon branches reset preview/pr-<n> --parent` (with `NEON_API_KEY=proxy-injected`), then re-run. Check its Realtime setting survived. | <!-- able:only postgres -->
-
-A WorkOS API call that failed while making a Test User is an Environment failure too. <!-- able:only auth -->
 
 If the code and the Spec disagree and you can't tell which the user meant,
 the Spec wins: treat it as a regression and say so on the PR. Never change
@@ -218,7 +151,7 @@ skill) naming the test and the run.
 
 It runs after a deploy to `main`, so no PR session is watching it. When
 the user asks about one, investigate it as above, using the run on `main`
-and Production's telemetry (the `observability` skill). <!-- able:only observability -->
+and Production's telemetry (the `observability` skill).
 Fix it in a new PR. Don't re-run it repeatedly against Production.
 
 ## Playwright's own agents
