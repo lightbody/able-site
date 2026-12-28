@@ -39,7 +39,11 @@ Claude Code loads it. Edit this file, not that one.
 ## Stack
 
 - `frontend/` -- React 18 + TypeScript + Vite, on Cloudflare Pages.
-  `src/App.tsx` is the page; each feature adds one line to it.
+  `src/App.tsx` is the landing page, one line per section. The sections
+  and the setup wizard are in `src/landing/` (`docs/specs/landing.md`).
+  The build also renders the page into `index.html` (`prerender.mjs`), so
+  what the page shows first can't depend on the browser: read `window`
+  and the like only in effects and event handlers.
 - Observability -- Grafana Faro from the frontend,
   to the Grafana Stack. See "Observability" below.
 - Product analytics -- PostHog, from the frontend. See "Product
@@ -48,6 +52,19 @@ Claude Code loads it. Edit this file, not that one.
 This repo is an npm workspaces monorepo (see `workspaces` in the root
 `package.json`) -- run `npm install` once from the repo root before
 working in any workspace.
+
+## Keeping the page true
+
+- **Its claims are about Able**, not this app. Before changing what the
+  page says Able does, check it against
+  https://github.com/lightbody/able (`README.md` and `PLAYBOOK.md`).
+- **The wizard's steps and prompt** match "Before the session" and
+  "Step 0" in Able's `PLAYBOOK.md`. If one changes, change the other.
+- **`frontend/public/og.png`** is the 1200x630 share card. Redraw it when
+  the headline changes. Its address, and the page's own, are the
+  production ones in `frontend/index.html`.
+- **Import images** from `src/`, so each gets a new address when it
+  changes: the `lightbody.net` zone makes browsers keep files for a day.
 
 ## Commands
 

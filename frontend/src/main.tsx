@@ -1,9 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import App from "./App";
+import { Root } from "./Root";
 import "./App.css";
-import { BuiltWithAble } from "./BuiltWithAble";
 import { initTelemetry } from "./telemetry";
 import { initAnalytics } from "./analytics";
 
@@ -11,17 +10,16 @@ import { initAnalytics } from "./analytics";
 void initTelemetry().catch((e) => console.warn("telemetry init failed", e));
 void initAnalytics().catch((e) => console.warn("analytics init failed", e));
 
-// Each feature that wraps the whole app does it here, one line each.
-let app = <App />;
-app = (
-  <>
-    {app}
-    <BuiltWithAble />
-  </>
+const root = document.getElementById("root")!;
+const page = (
+  <React.StrictMode>
+    <BrowserRouter>
+      <Root />
+    </BrowserRouter>
+  </React.StrictMode>
 );
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <BrowserRouter>{app}</BrowserRouter>
-  </React.StrictMode>,
-);
+// A build has the page's HTML in it already (prerender.mjs); `npm run dev`
+// starts empty.
+if (root.hasChildNodes()) ReactDOM.hydrateRoot(root, page);
+else ReactDOM.createRoot(root).render(page);

@@ -1,6 +1,6 @@
 # Spec: Landing page
 
-Status: draft
+Status: approved
 Prefix: LAND
 
 ## What and why
@@ -80,9 +80,4 @@ Neither carries the App Name, the App Handle or anything else typed.
 
 ## Open questions
 
-1. **LAND-6: put the page's text in the HTML?**
-   Recommended: yes. Today's page has it, and a plain React app would
-   lose it.
-2. **Analytics: are these two events the right ones?**
-   Recommended: yes. Together they show how many visitors start and how
-   many finish. An event per step would also show where people stop.
+None.
