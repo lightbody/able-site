@@ -54,7 +54,9 @@ export async function initTelemetry(): Promise<void> {
       environment: import.meta.env.VITE_DEPLOY_ENVIRONMENT,
     },
     instrumentations: [
-      ...sdk.getWebInstrumentations(),
+      // Faro 2.14 turned its navigation events on by default. Nothing here
+      // uses them, so they stay off.
+      ...sdk.getWebInstrumentations({ trackNavigation: false }),
       new TracingInstrumentation({
         instrumentationOptions: {
         },
