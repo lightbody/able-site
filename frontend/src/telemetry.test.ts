@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { initTelemetry } from "./telemetry";
 
 const initializeFaro = vi.hoisted(() => vi.fn());
+const getWebInstrumentations = vi.hoisted(() => vi.fn(() => []));
 vi.mock("@grafana/faro-web-sdk", () => ({
   initializeFaro,
   faro: { api: { setUser() {}, resetUser() {} } },
@@ -9,7 +10,7 @@ vi.mock("@grafana/faro-web-sdk", () => ({
     send() {}
   },
   TransportItemType: { EXCEPTION: "exception" },
-  getWebInstrumentations: () => [],
+  getWebInstrumentations,
 }));
 vi.mock("@grafana/faro-web-tracing", () => ({ TracingInstrumentation: class {} }));
 
@@ -30,4 +31,11 @@ it("scrubs secrets in URLs from every item Faro sends", async () => {
   });
   expect(sent.meta.page.url).toBe("https://app.example/?code=:redacted&state=:redacted");
   expect(JSON.stringify(sent)).not.toContain("s3cret");
+});
+
+it("leaves Faro's navigation events off", async () => {
+  vi.stubEnv("VITE_GRAFANA_FARO_URL", "https://faro.example/collect/key");
+  vi.stubGlobal("location", { origin: "https://app.example" });
+  await initTelemetry();
+  expect(getWebInstrumentations).toHaveBeenLastCalledWith({ trackNavigation: false });
 });

@@ -111,7 +111,9 @@ Browser tests, from the repo root:
   access: see `SECRETS.md`) have the `able-site-claude-code` Claude Code
   Tokens, injected by the network proxy and separate from the CI Tokens:
   - `api.cloudflare.com` (Pages Edit, Account Settings and Account
-    Analytics Read, plus DNS and Zone Read for a custom domain)
+    Analytics Read)
+    and, if the Custom Domain's DNS is on Cloudflare in the same
+    account, DNS and Zone Read on its zone
   - `api.githubcopilot.com` (a GitHub token that can only read this
     repo's Dependabot and code scanning alerts, used by
     `scripts/github-alerts`)

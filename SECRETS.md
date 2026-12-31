@@ -62,18 +62,19 @@ is named `able-site-claude-code`.
 | Service | Host(s) | Token | Baseline permissions | What it lets Claude do |
 |---|---|---|---|---|
 | Cloudflare | `api.cloudflare.com` | User API token | **Account** policy for your account: `Cloudflare Pages` → `Edit`, `Account Settings` → `Read`, `Account Analytics` → `Read` | inspect and retry Pages deployments and build logs, read account analytics. Cloudflare can't narrow a token to one project. |
-| Cloudflare, custom domain only | same token | same token | **Zone** policy for that zone only: `DNS` → `Read`, `Zone` → `Read` | inspect the domain's DNS records and zone |
+| Cloudflare, only if the Custom Domain's DNS is on Cloudflare in the same account | same token | same token | **Zone** policy for that zone only: `DNS` → `Read`, `Zone` → `Read` | inspect the domain's DNS records and zone |
 | GitHub | `api.githubcopilot.com` (GitHub's MCP server), saved as `Bearer` | **fine-grained personal access token**, only this repo (see "GitHub security alerts" below) | Repository permissions **Dependabot alerts** and **Code scanning alerts**, both Read-only. GitHub adds **Metadata**: Read-only. Nothing else. | read the repo's security alerts with `scripts/github-alerts` (the `dependencies` skill). Claude Code's own GitHub access can't: its GitHub App has no permission for alerts. |
 | Grafana | the Grafana Stack's host (from `GRAFANA_STACK_URL`, `<stack slug>.grafana.net`), saved as `Bearer` | token of the Grafana Stack's **service account** `able-site-claude-code` (**Administration → Users and access → Service accounts**) | basic role **Viewer**, nothing added. Viewer also brings `grafana-kowalski-app.sourcemaps:write` from Frontend Observability's own defaults (uploading source maps; harmless) | query logs, traces and metrics with `scripts/gcx` (the `observability` skill) |
 | PostHog | `mcp.posthog.com` (PostHog's MCP server), saved as `Bearer` | **personal API key** named `able-site-claude-code` (PostHog → **Settings → Personal API keys**), made with the **MCP Server** preset | limited to **this app's project** only, every scope it allows set to **Read**. `.mcp.json` also asks the server for its read-only tools. | read product analytics (events, people, insights) through the MCP server (the `analytics` skill). The project key in `deploy.env` isn't a secret: it can only send events. |
 
-During setup some of them start wider, and setup narrows each to the
-Baseline as soon as it's done with it, and in any case before it finishes:
+If setup needs a token to start wider than this, it narrows the token to
+the Baseline as soon as it's done with it, and in any case before it
+finishes.
 
-- Cloudflare with `DNS` → `Edit`, to create a Custom Domain's record.
-- Grafana with **Frontend Observability → Editor** added, to create the
+- Cloudflare starts with `DNS` → `Edit`, to create the Custom Domain's record.
+- Grafana starts with **Frontend Observability → Editor** added, to create the
   Faro app.
-- Cloudflare with `Workers R2 Storage` → `Edit`, to create the source map
+- Cloudflare starts with `Workers R2 Storage` → `Edit`, to create the source map
   bucket and its lifecycle rules. Never kept: the upload's own R2 token
   is a CI Token, and nothing later needs Claude to touch R2.
 
