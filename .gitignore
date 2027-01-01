@@ -3,9 +3,11 @@ node_modules/
 dist/
 dist-ssr/
 .vite/
-# Built in CI for the telemetry proxy: its source map indexes and config
+# Written in CI for the deploy: the Worker's config
+frontend/wrangler.json
+.wrangler/
+# Built in CI for the telemetry proxy
 frontend/sourcemap-index/
-frontend/wrangler.toml
 
 # Env files
 .env

@@ -5,7 +5,7 @@
 //
 // Deletes only what GitHub says belongs to a closed PR. Anything it can't
 // look up or delete is left alone, and fails the job once the rest is done.
-const { listCloudflarePreviewDeployments, deleteCloudflarePreviewDeployments } = require("./cleanup-cf-pages.js");
+const { listWorkerPreviews, deleteWorkerPreview } = require("./worker-previews.js");
 
 // A PR that has just closed belongs to its own teardown, which may still be
 // queued or running.
@@ -15,7 +15,7 @@ async function sweepPreviews({
   github,
   context,
   core,
-  pages,
+  worker,
 }) {
   const failures = [];
   const deleted = [];
@@ -30,18 +30,24 @@ async function sweepPreviews({
     }
   }
 
+  // For something named after its PR's number. The whole name has to match,
+  // so Production's never does.
+  function numbered(prefix) {
+    return {
+      isPreview: (name) => name.startsWith(prefix) && /^\d+$/.test(name.slice(prefix.length)),
+      pullsOf: async (name) => {
+        const pull_number = Number(name.slice(prefix.length));
+        return [(await github.rest.pulls.get({ ...context.repo, pull_number })).data];
+      },
+    };
+  }
+
   const kinds = [
     {
-      // Pages knows a deployment's branch, not its PR, and a branch may have
-      // had several.
-      label: "Pages preview of",
-      list: async () => new Set((await listCloudflarePreviewDeployments(pages)).map((d) => d.branch)),
-      isPreview: (branch) => Boolean(branch),
-      pullsOf: async (branch) => {
-        const head = `${context.repo.owner}:${branch}`;
-        return (await github.rest.pulls.list({ ...context.repo, head, state: "all", per_page: 100 })).data;
-      },
-      remove: (branch) => deleteCloudflarePreviewDeployments({ ...pages, branch }),
+      label: "Worker Preview",
+      ...numbered("pr-"),
+      list: () => listWorkerPreviews(worker),
+      remove: (name) => deleteWorkerPreview({ ...worker, name }),
     },
   ];
 
