@@ -2,7 +2,7 @@ name: Frontend
 
 on:
   push:
-    branches: [main, claude/able-worker-2027-01-01]
+    branches: [main]
     paths:
       - frontend/**
       - observability/fingerprint/**
