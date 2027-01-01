@@ -40,8 +40,10 @@ export function workerConfig(env: DeployEnv, { has404Page = false } = {}) {
       directory: "dist",
       // The app's own pages (/notes/12) aren't files: they get index.html.
       // An app with a public/404.html says it has no such pages, so any
-      // unknown address gets that file instead, with status 404.
-      not_found_handling: has404Page ? "404-page" : "single-page-application",
+      // unknown address gets that file instead, with status 404. index.ts
+      // sends it ("none" passes those requests on), because Cloudflare's own
+      // "404-page" can't tell browsers not to keep the answer.
+      not_found_handling: !has404Page ? "single-page-application" : paths.length > 0 ? "none" : "404-page",
       ...(paths.length > 0 ? { binding: "ASSETS", run_worker_first: paths } : {}),
     },
     ...settings(env),

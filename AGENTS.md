@@ -95,8 +95,9 @@ to the app. Cloudflare serves the built page itself, free and without
 running any code. `frontend/worker/` is the code for everything else.
 
 - **`routes.ts` lists the paths that run code,** each with its settings.
-  Nothing else does: any other path that isn't a file gets
-  `public/404.html`, with status 404 (see "Stack"). Add a path there, with its
+  The only other code is for an address the site doesn't have: `index.ts`
+  answers it with `public/404.html`, status 404 and `no-store`, which
+  Cloudflare can't add itself. Add a path there, with its
   handler in a file of its own, only when the page itself can't do the
   job.
 - **Nothing is configured by hand.** `config.ts` writes the Worker's config
