@@ -40,7 +40,7 @@ Manage them at `https://github.com/<owner>/<repo>/settings/secrets/actions`.
 
 | Secret | What it is | Minimum scope | Why it needs that |
 |---|---|---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Specified Workers` → `able-site`, then `Individual Workers` → `Editor` | deploys the Worker, and creates and deletes its Previews. It can't create or delete a Worker, or touch another one. |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Workers` → `Editor`, limited to **this app's Worker** (`able-site`) | deploys the Worker, and creates and deletes its Previews. It can't reach the account's other Workers, or create or delete one. |
 | `R2_UPLOAD_SECRET` | the **Secret Access Key** of an **R2 API token** named `able-site-ci-r2`, made on R2's own **Manage API tokens** page. Its Access Key ID isn't secret: it's `TELEMETRY_R2_ACCESS_KEY_ID` in `.github/deploy.env` | **Object Read & Write** on the one bucket `TELEMETRY_BUCKET` | `frontend.yml` uploads each deploy's source map indexes, which the telemetry proxy reads to map browser errors back to the source. Cloudflare limits a token to one bucket only through R2's S3-compatible API, so it can't be part of `CLOUDFLARE_API_TOKEN`. Without it, deploys still run, with a warning, and browser errors are fingerprinted as `unmapped`. |
 | `FACTORY_FIRE_TOKEN` | the API trigger token of the software factory's scheduled task, "Able Site Software Factory Trigger" | that one task: it can only start a run of it, with a message | `factory.yml` fires the task when a GitHub event matters. A run acts as the Factory Owner, so anyone holding the token can start one, with a message they wrote: the `factory` skill checks every message against GitHub before acting. To rotate it, generate a new token in the task's form (**Edit → Triggers → API**), update the secret, and check the next `factory.yml` run's log shows a run link. |
 
@@ -62,7 +62,7 @@ is named `able-site-claude-code`.
 
 | Service | Host(s) | Token | Baseline permissions | What it lets Claude do |
 |---|---|---|---|---|
-| Cloudflare | `api.cloudflare.com` | User API token | **Account** policy for your account: `Workers` → `Metadata Read`, `Account Settings` → `Read`, `Account Analytics` → `Read` | inspect the Worker, its deployments, Previews and settings, and read account analytics. It can't read the Worker's code, deploy or change anything: CI does. |
+| Cloudflare | `api.cloudflare.com` | User API token | **Account** policy for your account: `Workers` → `Metadata Read` (on this app's Worker alone, where Cloudflare offers it), `Account Settings` → `Read`, `Account Analytics` → `Read` | inspect the Worker, its deployments, Previews and settings, and read account analytics. It can't read the Worker's code, deploy or change anything: CI does that. |
 | Cloudflare, for the Custom Domain | same token | same token | **Zone** policy for that zone only: `DNS` → `Read`, `Zone` → `Read` | inspect the domain's DNS records and zone |
 | GitHub | `api.githubcopilot.com` (GitHub's MCP server), saved as `Bearer` | **fine-grained personal access token**, only this repo (see "GitHub security alerts" below) | Repository permissions **Dependabot alerts** and **Code scanning alerts**, both Read-only. GitHub adds **Metadata**: Read-only. Nothing else. | read the repo's security alerts with `scripts/github-alerts` (the `dependencies` skill). Claude Code's own GitHub access can't: its GitHub App has no permission for alerts. |
 | Grafana | the Grafana Stack's host (from `GRAFANA_STACK_URL`, `<stack slug>.grafana.net`), saved as `Bearer` | token of the Grafana Stack's **service account** `able-site-claude-code` (**Administration → Users and access → Service accounts**) | basic role **Viewer**, nothing added. Viewer also brings `grafana-kowalski-app.sourcemaps:write` from Frontend Observability's own defaults (uploading source maps; harmless) | query logs, traces and metrics with `scripts/gcx` (the `observability` skill) |
@@ -72,9 +72,8 @@ If setup needs a token to start wider than this, it narrows the token to
 the Baseline as soon as it's done with it, and in any case before it
 finishes.
 
-- Cloudflare starts with `Workers` → `Admin`, to create the empty Worker that
-  the CI Token is then limited to, and to register the account's
-  `workers.dev` subdomain if it has none.
+- Cloudflare starts with `Workers` → `Admin`, to create the app's Worker and
+  register the account's `workers.dev` subdomain if it has none.
   Attaching the Custom Domain to the Worker needs it too.
 - Grafana starts with **Frontend Observability → Editor** added, to create the
   Faro app.
@@ -98,7 +97,7 @@ https://developers.cloudflare.com/fundamentals/api/reference/permissions/
 
 | Service | Widen | Back to the Baseline | Check |
 |---|---|---|---|
-| Cloudflare | https://dash.cloudflare.com/profile/api-tokens → the `able-site-claude-code` token → **⋯ → Edit**. Add the permission to the existing policy (to change the Worker: `Workers` → `Edit`; to create or delete one: `Workers` → `Admin`), or add a Zone policy for one specific zone. Save. The value doesn't change, so nothing to paste. Don't **Roll** it. | **⋯ → Edit** again, remove what was added so the token matches the Baseline table, and save. | Claude makes a read-only call that the removed permission allowed and expects it to fail with 403. For `Workers` back at `Metadata Read`, where reads stay allowed, it aims a write at something that doesn't exist (`DELETE /accounts/<id>/workers/scripts/able-site-not-a-worker`) and expects an authentication error, not "not found". Where neither is possible, you confirm the token's summary shows only the Baseline. |
+| Cloudflare | https://dash.cloudflare.com/profile/api-tokens → the `able-site-claude-code` token → **⋯ → Edit**. Add the permission to the existing policy (to change the Worker: `Workers` → `Edit`; to create one or move its domain: `Workers` → `Admin`; for its live logs: `Workers Tail` → `Read`), or add a Zone policy for one specific zone. Save. The value doesn't change, so nothing to paste. Don't **Roll** it. | **⋯ → Edit** again, remove what was added so the token matches the Baseline table, and save. | Claude makes a read-only call that the removed permission allowed and expects it to fail with 403. For `Workers` back at `Metadata Read`, where reads stay allowed, it aims a write at something that doesn't exist (`DELETE /accounts/<id>/workers/scripts/able-site-not-a-worker`) and expects an authentication error, not "not found". Where neither is possible, you confirm the token's summary shows only the Baseline. |
 | Grafana | The Grafana Stack → **Administration → Users and access → Service accounts** → `able-site-claude-code` → **Role** picker. Keep the basic role **Viewer** and add only the one role the task needs: **Frontend Observability → Editor** to create or update the Faro app (basic **Editor** is refused), **Data sources → Writer** to create or edit a data source. Tap **Update**: Grafana doesn't save a role change until you do. The token doesn't change, so nothing to paste. | Remove the added role in the same picker and tap **Update**. **Also** remove `able-site-claude-code` from the **Permissions** tab of anything it created while widened (a data source, say): Grafana gives the creator admin on what it creates, and dropping the role doesn't take that away. | Grafana's reads stay allowed at Viewer, so the check is a *write* that can't change anything: aim it at something that doesn't exist (e.g. `PUT /api/datasources/uid/<a uid that doesn't exist>`) and expect 403. For the Faro app, the one allowed real update: `scripts/gcx frontend apps update <slug-id> -f observability/faro-app.yaml` (the slug-id is `.[0].metadata.name` from `scripts/gcx frontend apps get able-site-frontend -o json`, e.g. `able-site-frontend-6445`), the whole, unchanged spec, so it changes nothing even if allowed; it must fail with `missing grafana-kowalski-app.apps:write`. `GET /api/access-control/user/permissions` should list no `…:write`/`…:create`/`…:delete` beyond the Baseline's. Never test with any other real update: a data source update, for one, replaces its whole config. |
 
 ### Adding a service
@@ -203,9 +202,8 @@ and copy only one thing at a time.
      account → Account API tokens** (account tokens, not My Profile's user
      tokens; never the Global API Key). Either **⋯ → Roll** on the
      existing `able-site-ci` token (same permissions, new value), or
-     **Create Token** with only
-     **Specified Workers → `able-site`**, then **Individual Workers →
-     Editor**. It starts with `cfat_`.
+     **Create Token** with only **Workers → Editor**, limited under
+     **Specified Workers** to `able-site`. It starts with `cfat_`.
    - **R2 (`R2_UPLOAD_SECRET`):** https://dash.cloudflare.com → the
      account → **R2 Object Storage → Manage API tokens** → **Create
      Account API token**, named `able-site-ci-r2`, with **Object Read & Write** on

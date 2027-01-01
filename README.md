@@ -169,8 +169,8 @@ account and `workers.dev` subdomain, the prod origin, and the IDs of each
 other service the app uses. Every workflow loads it first. The only GitHub
 secrets are a few API tokens, the CI Tokens:
 
-- `CLOUDFLARE_API_TOKEN` (an account API token: Workers → Editor, on the
-  `able-site` Worker only)
+- `CLOUDFLARE_API_TOKEN` (an account API token: Workers → Editor, on
+  this app's Worker only)
 - `R2_UPLOAD_SECRET` (uploads the source map indexes to one R2 bucket)
 - `FACTORY_FIRE_TOKEN` (starts the software factory's runs)
 

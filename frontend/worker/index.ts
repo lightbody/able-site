@@ -11,7 +11,8 @@ interface Env {
 /**
  * public/404.html, which browsers mustn't keep: a script that's missing for a
  * moment during a deploy would stay broken (docs/specs/landing.md, LAND-17).
- * Cloudflare serves the page at /404, without the .html.
+ * Cloudflare serves the page at /404, without the .html. Able has nothing
+ * like this: keep it when pulling from Able.
  */
 async function notFound(request: Request, env: Env): Promise<Response> {
   const page = await env.ASSETS.fetch(new Request(new URL("/404", request.url)));

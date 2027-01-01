@@ -14,3 +14,6 @@ goes for adding one of Able's Modules later. The steps it follows are in
 - **Learned up to:** 6ac0c8f7aa834da8aa8bb9745260d27f88716df8 (2026-12-31)
 - **Modules:** observability, analytics, custom-domain, software-factory
 - **Deferred:** none
+- **Different on purpose:** `frontend/worker/config.ts` and `index.ts` answer an
+  unknown address with `public/404.html` and `Cache-Control: no-store`
+  (`docs/specs/landing.md`, LAND-17). Keep that when a pull touches them.
