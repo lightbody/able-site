@@ -40,7 +40,7 @@ Manage them at `https://github.com/<owner>/<repo>/settings/secrets/actions`.
 
 | Secret | What it is | Minimum scope | Why it needs that |
 |---|---|---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Workers` → `Editor`, limited to the one Worker `able-site` | deploys the Worker, and creates and deletes its Previews. It can't create or delete a Worker, or touch another one. |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Specified Workers` → `able-site`, then `Individual Workers` → `Editor` | deploys the Worker, and creates and deletes its Previews. It can't create or delete a Worker, or touch another one. |
 | `R2_UPLOAD_SECRET` | the **Secret Access Key** of an **R2 API token** named `able-site-ci-r2`, made on R2's own **Manage API tokens** page. Its Access Key ID isn't secret: it's `TELEMETRY_R2_ACCESS_KEY_ID` in `.github/deploy.env` | **Object Read & Write** on the one bucket `TELEMETRY_BUCKET` | `frontend.yml` uploads each deploy's source map indexes, which the telemetry proxy reads to map browser errors back to the source. Cloudflare limits a token to one bucket only through R2's S3-compatible API, so it can't be part of `CLOUDFLARE_API_TOKEN`. Without it, deploys still run, with a warning, and browser errors are fingerprinted as `unmapped`. |
 | `FACTORY_FIRE_TOKEN` | the API trigger token of the software factory's scheduled task, "Able Site Software Factory Trigger" | that one task: it can only start a run of it, with a message | `factory.yml` fires the task when a GitHub event matters. A run acts as the Factory Owner, so anyone holding the token can start one, with a message they wrote: the `factory` skill checks every message against GitHub before acting. To rotate it, generate a new token in the task's form (**Edit → Triggers → API**), update the secret, and check the next `factory.yml` run's log shows a run link. |
 
@@ -203,8 +203,9 @@ and copy only one thing at a time.
      account → Account API tokens** (account tokens, not My Profile's user
      tokens; never the Global API Key). Either **⋯ → Roll** on the
      existing `able-site-ci` token (same permissions, new value), or
-     **Create Token** with only **Workers → Editor**, limited to the `able-site` Worker. It
-     starts with `cfat_`.
+     **Create Token** with only
+     **Specified Workers → `able-site`**, then **Individual Workers →
+     Editor**. It starts with `cfat_`.
    - **R2 (`R2_UPLOAD_SECRET`):** https://dash.cloudflare.com → the
      account → **R2 Object Storage → Manage API tokens** → **Create
      Account API token**, named `able-site-ci-r2`, with **Object Read & Write** on
