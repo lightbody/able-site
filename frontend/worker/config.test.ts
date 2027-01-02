@@ -43,3 +43,13 @@ it("answers unknown addresses with the app's 404 page, if it has one", () => {
   expect(workerConfig(deploy).assets.not_found_handling).toBe("single-page-application");
   expect(workerConfig(deploy, { has404Page: true }).assets.not_found_handling).toBe("404-page");
 });
+
+it("gives Production and each Preview a telemetry limiter with counts of its own", () => {
+  const limiter = (config: ReturnType<typeof workerConfig>) => config.ratelimits?.[0];
+  const twelve = workerConfig({ ...deploy, PR_NUMBER: "12" });
+  const thirteen = workerConfig({ ...deploy, PR_NUMBER: "13" });
+  expect(limiter(twelve)).toMatchObject({ name: "TELEMETRY_LIMIT", simple: { limit: 120, period: 60 } });
+  const ids = [twelve.ratelimits, twelve.previews?.ratelimits, thirteen.previews?.ratelimits].map((all) => all?.[0]?.namespace_id);
+  expect(new Set(ids).size).toBe(3);
+  expect(workerConfig(deploy).ratelimits).toEqual(twelve.ratelimits);
+});

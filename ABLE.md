@@ -11,6 +11,6 @@ goes for adding one of Able's Modules later. The steps it follows are in
 `.claude/skills/able/SKILL.md`.
 
 - **Source:** https://github.com/lightbody/able
-- **Learned up to:** 1177dee8daf1f1f11cd13e76807d8a9c7389b3dd (2027-01-02)
+- **Learned up to:** a123d218f1dd7e3a39dc6f9d2aadff16f9314df3 (2027-01-02)
 - **Modules:** observability, analytics, custom-domain, software-factory
 - **Deferred:** none
