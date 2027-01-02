@@ -108,19 +108,30 @@ jobs:
           retention-days: 1
 
   deploy:
-    name: Deploy to Cloudflare Pages
+    name: Deploy to Cloudflare Workers
     needs: [build, config]
     if: needs.config.outputs.configured == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      deployments: write
       pull-requests: write
     outputs:
-      url: ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}
+      url: ${{ steps.preview.outputs.url }}
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
 
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # For Wrangler, Cloudflare's CLI, at the version in the lockfile.
+      - name: Install dependencies
+        run: npm ci
 
       - name: Load deploy config
         run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"
@@ -159,26 +170,42 @@ jobs:
             --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" \
             || echo "::warning::Source map indexes not uploaded: browser errors from this deploy will be fingerprinted as unmapped."
 
-      # The telemetry proxy's config (functions/telemetry/collect.ts).
-      - name: Configure the telemetry proxy
-        run: node observability/fingerprint/write-wrangler-config.mjs > frontend/wrangler.toml
+      - name: Write the Worker's config
+        working-directory: frontend
+        run: node worker/config.ts > wrangler.json
 
-      - name: Deploy
-        id: deploy
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
-          # From frontend/, so any Pages Functions in frontend/functions/
-          # deploy with dist/. The build and earlier steps leave files that
-          # aren't committed, which is expected: --commit-dirty says so.
-          workingDirectory: frontend
-          command: >-
-            pages deploy dist
-            --project-name=${{ env.CLOUDFLARE_PAGES_PROJECT }}
-            --branch=${{ github.head_ref || github.ref_name }}
-            --commit-dirty=true
+      - name: Deploy to Production
+        if: github.event_name != 'pull_request'
+        working-directory: frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          secrets=()
+          if [ -f "$RUNNER_TEMP/worker-secrets.json" ]; then secrets=(--secrets-file "$RUNNER_TEMP/worker-secrets.json"); fi
+          npx wrangler deploy "${secrets[@]}"
+
+      - name: Deploy the Preview
+        id: preview
+        if: github.event_name == 'pull_request'
+        working-directory: frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          secrets=()
+          if [ -f "$RUNNER_TEMP/worker-secrets.json" ]; then secrets=(--secrets-file "$RUNNER_TEMP/worker-secrets.json"); fi
+          npx wrangler preview --name "pr-$PR_NUMBER" "${secrets[@]}" --json > "$RUNNER_TEMP/preview.json"
+          jq '{name: .preview.name, urls: .preview.urls}' "$RUNNER_TEMP/preview.json"
+          # The rest of the setup expects exactly this address.
+          url="https://pr-$PR_NUMBER-$APP_HANDLE.$CLOUDFLARE_WORKERS_SUBDOMAIN"
+          if jq -e '.preview.urls == []' "$RUNNER_TEMP/preview.json" > /dev/null; then
+            echo "::error::Cloudflare gave the Preview no address, because Preview addresses are off for this Worker. Turn them on in Cloudflare: Workers & Pages, $APP_HANDLE, Settings, Domains & Routes, Preview URLs."
+            exit 1
+          fi
+          if ! jq -e --arg url "$url" '[.preview.urls[] | rtrimstr("/")] | index($url) != null' "$RUNNER_TEMP/preview.json" > /dev/null; then
+            echo "::error::The Preview isn't at $url. Check deploy.env's APP_HANDLE and CLOUDFLARE_WORKERS_SUBDOMAIN."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Update preview environment comment
         if: github.event_name == 'pull_request'
@@ -187,7 +214,7 @@ jobs:
           script: |
             const { upsertPreviewComment } = require('./.github/scripts/preview-comment.js');
             await upsertPreviewComment(github, context, {
-              frontendUrl: '${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}',
+              frontendUrl: '${{ steps.preview.outputs.url }}',
             });
 
   # Required on main (PLAYBOOK.md): a pull request merges only once its
@@ -224,14 +251,16 @@ jobs:
             smoke=false
           else
             base_url="$PROD_FRONTEND_ORIGIN"
-            wait_for="$PROD_FRONTEND_ORIGIN/version.json"
+            # Until the domain has moved from Cloudflare Pages, the Worker
+            # is only at its workers.dev address.
+            if [ "${MOVING_FROM_PAGES:-}" = on ]; then base_url="https://$APP_HANDLE.$CLOUDFLARE_WORKERS_SUBDOMAIN"; fi
+            wait_for="$base_url/version.json"
             smoke=true
           fi
           {
             echo "BASE_URL=$base_url"
             echo "WAIT_FOR=$wait_for"
             echo "SMOKE=$smoke"
-            echo "E2E_API_URL=${api_url:-}"
           } >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/browser-tests

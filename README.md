@@ -8,12 +8,14 @@ Able itself, so the site also proves the template works.
 
 | Layer | Tech |
 |---|---|
-| Frontend | React + Vite SPA on Cloudflare Pages |
+| Frontend | React + Vite SPA, served by a Cloudflare Worker |
 | Observability | Grafana Faro → Grafana Cloud (Frontend Observability) |
 | CI/CD | GitHub Actions, with a Preview for every pull request |
 
 ### How it fits together
 
+- **One Cloudflare Worker** (`frontend/worker/`) answers every request.
+  Cloudflare serves the built page itself, without running any of our code.
 - **The page** (`frontend/src/App.tsx`) is one landing page, one line per
   section. The sections and the setup wizard are in
   `frontend/src/landing/`, and `docs/specs/landing.md` says what they do.
@@ -163,12 +165,12 @@ when it's a false positive.
 ## Deploy setup
 
 All non-secret deploy config lives in `.github/deploy.env`: the Cloudflare
-account and Pages project, the prod frontend origin, and the IDs of each
+account and `workers.dev` subdomain, the prod origin, and the IDs of each
 other service the app uses. Every workflow loads it first. The only GitHub
 secrets are a few API tokens, the CI Tokens:
 
-- `CLOUDFLARE_API_TOKEN` (an account API token: Account → Cloudflare
-  Pages → Edit)
+- `CLOUDFLARE_API_TOKEN` (an account API token: Workers → Editor, on
+  this app's Worker only)
 - `R2_UPLOAD_SECRET` (uploads the source map indexes to one R2 bucket)
 - `FACTORY_FIRE_TOKEN` (starts the software factory's runs)
 
@@ -177,14 +179,18 @@ and how to rotate it.
 
 One-time state outside the repo (set up when the app was created):
 
-- **Cloudflare Pages** -- a direct-upload project, `CLOUDFLARE_PAGES_PROJECT`,
-  with production branch `main`.
+- **Cloudflare** -- the account's `workers.dev` subdomain, and the app's
+  Worker, named after it. Deploys update the Worker and create its Previews,
+  but can't create the Worker itself: their token reaches only this one. If
+  it's ever deleted, make it again and point the token at the new one
+  (`SECRETS.md`, `CLOUDFLARE_API_TOKEN`).
 
 Prod is served at `PROD_FRONTEND_ORIGIN`. To move it (e.g. to a custom
-domain), attach the domain to the Pages project and update
-`PROD_FRONTEND_ORIGIN`.
+domain), attach the domain to the Worker and update
+`PROD_FRONTEND_ORIGIN`. Production's `workers.dev` address is then turned
+off.
 
-Every pull request gets an isolated Preview: a Pages preview,
+Every pull request gets an isolated Preview: a Preview of the Worker,
 torn down when the PR closes.
 
 ## Observability

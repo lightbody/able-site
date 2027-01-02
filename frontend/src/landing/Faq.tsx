@@ -88,7 +88,7 @@ export function Faq() {
           <details>
             <summary>Do I have to use the whole stack?</summary>
             <p>
-              No. Every app gets a React frontend on Cloudflare Pages, with a Preview for every
+              No. Every app gets a React frontend on Cloudflare Workers, with a Preview for every
               pull request. The rest is optional: a backend on Fly.io, sign-in with WorkOS, a
               Postgres database with live updates on Neon (which needs sign-in), observability
               in Grafana Cloud, product analytics in PostHog, a custom domain, and agents that
@@ -130,7 +130,7 @@ export function Faq() {
           <details>
             <summary>What does it cost?</summary>
             <p>
-              For a low-traffic app, close to nothing. Cloudflare Pages, Neon, WorkOS, Grafana
+              For a low-traffic app, close to nothing. Cloudflare Workers, Neon, WorkOS, Grafana
               Cloud and PostHog all have free tiers that cover it. Fly.io has no free plan but
               bills by usage, which for a quiet app is usually nothing (see below). Check each
               platform's pricing page for current limits.

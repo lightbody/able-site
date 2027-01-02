@@ -43,9 +43,9 @@ jobs:
             const { sweepPreviews } = require('./.github/scripts/sweep-previews.js');
             await sweepPreviews({
               github, context, core,
-              pages: {
+              worker: {
                 accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
                 apiToken: process.env.CLOUDFLARE_API_TOKEN,
-                projectName: process.env.CLOUDFLARE_PAGES_PROJECT,
+                worker: process.env.APP_HANDLE,
               },
             });

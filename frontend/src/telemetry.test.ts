@@ -26,7 +26,7 @@ it("scrubs secrets in URLs from every item Faro sends", async () => {
   const { beforeSend } = initializeFaro.mock.calls[0][0];
   const sent = beforeSend({
     type: "event",
-    payload: { attributes: { "http.url": "https://api.example/x?token=s3cret" } },
+    payload: { attributes: { "http.url": "https://app.example/api/x?token=s3cret" } },
     meta: { page: { url: "https://app.example/?code=s3cret&state=s3cret" } },
   });
   expect(sent.meta.page.url).toBe("https://app.example/?code=:redacted&state=:redacted");
