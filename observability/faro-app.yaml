@@ -25,4 +25,4 @@ spec:
     - url: https://able-site-frontend.pages.dev
     - url: https://*.able-site-frontend.pages.dev
     - url: https://able.lightbody.net
-    - url: https://*.WORKERS_SUBDOMAIN
+    - url: https://*.lightbody.workers.dev
