@@ -67,7 +67,7 @@ working in any workspace.
   the headline changes. Its address, and the page's own, are the
   production ones in `frontend/index.html`.
 - **Import images** from `src/`, so each gets a new address when it
-  changes: the `lightbody.net` zone makes browsers keep files for a day.
+  changes, and a page never gets another version's image.
 
 ## Commands
 

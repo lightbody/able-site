@@ -22,7 +22,5 @@ spec:
   appType: web
   runtime: web-js
   corsOrigins:
-    - url: https://able-site-frontend.pages.dev
-    - url: https://*.able-site-frontend.pages.dev
     - url: https://able.lightbody.net
     - url: https://*.lightbody.workers.dev
