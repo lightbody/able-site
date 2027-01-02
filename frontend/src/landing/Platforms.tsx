@@ -21,7 +21,7 @@ export function Platforms() {
           </li>
           <li>
             <span className="role">Frontend</span>
-            <strong>Cloudflare Pages</strong>
+            <strong>Cloudflare Workers</strong>
             <p>Your React app, served from Cloudflare's global network.</p>
             <span className="tier">Free tier</span>
           </li>

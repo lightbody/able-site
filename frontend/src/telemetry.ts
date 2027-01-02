@@ -8,7 +8,7 @@
 // loaded as a separate chunk so an unconfigured build doesn't pay for it.
 //
 // Exceptions go to the telemetry proxy on our own origin
-// (functions/telemetry/collect.ts) instead: it maps their minified stacks
+// (worker/telemetry.ts) instead: it maps their minified stacks
 // back to the source and adds each one's fingerprint before forwarding them
 // to the same collector. Everything else goes to the collector directly.
 //
@@ -57,10 +57,7 @@ export async function initTelemetry(): Promise<void> {
       // Faro 2.16 and later also send a "faro.navigation" event, with both
       // URLs, for each page change unless told not to.
       ...sdk.getWebInstrumentations({ trackNavigation: false }),
-      new TracingInstrumentation({
-        instrumentationOptions: {
-        },
-      }),
+      new TracingInstrumentation(),
     ],
   });
 

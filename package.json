@@ -10,6 +10,7 @@
     "esbuild": true,
     "fsevents": true,
     "protobufjs": true,
+    "workerd": true,
     "core-js": false
   }
 }

@@ -129,10 +129,11 @@ test("[LAND-17] an address the site doesn't have is not found", { tag: ["@deploy
   await expect(page.getByRole("heading", { level: 1, name: /software factory/ })).toBeVisible();
 });
 
-test("[LAND-17] a missing script is not found, and isn't kept", { tag: ["@deployed", "@smoke"] }, async ({ request }) => {
+test("[LAND-17] a missing script is not found, and is checked for again", { tag: ["@deployed", "@smoke"] }, async ({ request }) => {
   const response = await request.get("/assets/index-missing.js");
   expect(response.status()).toBe(404);
-  expect(response.headers()["cache-control"]).toContain("no-store");
+  // Kept or not, a browser must ask again: no-store, or no age it may use.
+  expect(response.headers()["cache-control"]).toMatch(/no-store|no-cache|max-age=0\b/);
 });
 
 test("[LAND-7] the wizard starts at Name, with Todoable filled in", { tag: "@mobile" }, async ({ page }) => {

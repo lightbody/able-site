@@ -38,7 +38,7 @@ Claude Code loads it. Edit this file, not that one.
 
 ## Stack
 
-- `frontend/` -- React 18 + TypeScript + Vite, on Cloudflare Pages.
+- `frontend/` -- React 18 + TypeScript + Vite, on a Cloudflare Worker.
   `src/App.tsx` is the landing page, one line per section. The sections
   and the setup wizard are in `src/landing/` (`docs/specs/landing.md`).
   The build also renders the page into `index.html` (`prerender.mjs`), so
@@ -46,6 +46,7 @@ Claude Code loads it. Edit this file, not that one.
   and the like only in effects and event handlers.
   An address the site doesn't have gets `public/404.html`, so a new route
   needs a line in `public/_redirects`, such as `/about / 200`.
+  `worker/` is the Worker: see "The Worker" below.
 - Observability -- Grafana Faro from the frontend,
   to the Grafana Stack. See "Observability" below.
 - Product analytics -- PostHog, from the frontend. See "Product
@@ -87,10 +88,30 @@ Browser tests, from the repo root:
 - `npm run typecheck --workspace=e2e` and
   `node .github/scripts/e2e-check.mjs` -- before pushing a test change.
 
+## The Worker
+
+One Cloudflare Worker, named after the App Handle, answers every request
+to the app. Cloudflare serves the built page itself, free and without
+running any code. `frontend/worker/` is the code for everything else.
+
+- **`routes.ts` lists the paths that run code,** each with its settings.
+  Nothing else does: any other path that isn't a file gets
+  `public/404.html`, with status 404. Add a path there, with its
+  handler in a file of its own, only when the page itself can't do the
+  job.
+- **Nothing is configured by hand.** `config.ts` writes the Worker's config
+  on each deploy, from `routes.ts` and `.github/deploy.env`. A setting
+  changed in Cloudflare's dashboard is overwritten.
+- **Previews** are the same Worker's own, `pr-<n>`, at
+  `https://pr-<n>-able-site.<account>.workers.dev`, and share none of
+  Production's settings.
+- **The Worker must stay small:** on the free plan a request gets 10 ms of
+  CPU time, not counting time spent waiting.
+
 ## Deploys
 
-- Non-secret deploy config (the Cloudflare account and Pages project, the
-  prod origin, and each other service's IDs) lives in
+- Non-secret deploy config (the Cloudflare account and its `workers.dev`
+  subdomain, the prod origin, and each other service's IDs) lives in
   `.github/deploy.env`. Change it there, not in workflow files. Deploy jobs
   skip themselves while any value in it is empty, except one marked
   `(optional)` (`.github/workflows/deploy-config.yml`).
@@ -110,10 +131,9 @@ Browser tests, from the repo root:
 - Cloud sessions on the Agent Environment (Full or Limited network
   access: see `SECRETS.md`) have the `able-site-claude-code` Claude Code
   Tokens, injected by the network proxy and separate from the CI Tokens:
-  - `api.cloudflare.com` (Pages Edit, Account Settings and Account
-    Analytics Read)
-    and, if the Custom Domain's DNS is on Cloudflare in the same
-    account, DNS and Zone Read on its zone
+  - `api.cloudflare.com` (Workers Metadata, Account Settings and Account
+    Analytics, all Read)
+    and DNS and Zone Read on the Custom Domain's zone
   - `api.githubcopilot.com` (a GitHub token that can only read this
     repo's Dependabot and code scanning alerts, used by
     `scripts/github-alerts`)
@@ -162,8 +182,8 @@ Development export nothing.
   telemetry are found by it. Don't change what goes into one:
   `test/golden.test.js` holds fixed values, because a change makes every
   known bug look new.
-- **The telemetry proxy** (`frontend/functions/telemetry/collect.ts`, a
-  Cloudflare Pages Function): the browser's exceptions go through it.
+- **The telemetry proxy** (`frontend/worker/telemetry.ts`, part of the
+  Worker, at `/telemetry/collect`): the browser's exceptions go through it.
   It maps their minified stacks back to the source with an index of each
   chunk, which CI builds from hidden source maps and keeps in R2
   (`TELEMETRY_BUCKET`), then adds the fingerprint and an `exception`

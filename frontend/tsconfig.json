@@ -23,8 +23,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": [
-    "src",
-    "functions"
-  ]
+  "include": ["src"]
 }
