@@ -105,3 +105,21 @@ it("forwards the page's error reports, and refuses anyone else's", async () => {
   expect((await fetch(`${origin}/telemetry/collect`)).status).toBe(405);
   expect((await fetch(`${origin}/telemetry/other`)).status).toBe(404);
 });
+
+it("refuses error reports over the limit, without forwarding them", async () => {
+  const send = () =>
+    fetch(`${origin}/telemetry/collect`, {
+      method: "POST",
+      body: JSON.stringify({ meta: {}, exceptions: [] }),
+      headers: { Origin: origin },
+    });
+  // Counts reset on the minute, so a run that crosses one needs up to twice the limit.
+  let res = await send();
+  for (let sent = 1; res.status === 200 && sent <= 240; sent++) res = await send();
+  expect(res.status).toBe(429);
+  expect(res.headers.get("X-Rate-Limited-By")).toBe("telemetry");
+  expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0);
+
+  const forwarded = seen.length;
+  if ((await send()).status === 429) expect(seen.length).toBe(forwarded);
+}, 30_000);
